@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caesar cipher lab</title>
+<meta name="description" content="Beginner-friendly interactive guide to the Caesar cipher: how it works, why it is weak, how it is broken, how to stay safe, and where it is used.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sticky section nav; hero pairs a live cipher wheel with the encrypt/decrypt tool; then reading sections, each with one hands-on tool. */
+:root{
+  --bg:#EEF2F0; --surface:#FFFFFF; --surface2:#E3EBE8; --fg:#10211F; --muted:#4A5F5B; --line:#C6D3CF;
+  --accent:#0B7A6B; --accent-ink:#FFFFFF; --warn:#B8520A; --bad:#B3261E; --good:#1B7A3D;
+  --f-head:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1514; --surface:#122220; --surface2:#1A2E2C; --fg:#E3EEEB; --muted:#93AAA6; --line:#264240;
+    --accent:#3CCBB4; --accent-ink:#06201C; --warn:#F0A25A; --bad:#FF8A80; --good:#6FD98F; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1514; --surface:#122220; --surface2:#1A2E2C; --fg:#E3EEEB; --muted:#93AAA6; --line:#264240;
+  --accent:#3CCBB4; --accent-ink:#06201C; --warn:#F0A25A; --bad:#FF8A80; --good:#6FD98F; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.65}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:40}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-head);line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0 0 .9em;max-width:68ch}
+code,.mono{font-family:var(--f-mono);font-size:.9em}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:20px;overflow-x:auto;padding-block:10px;white-space:nowrap}
+.brand{font-family:var(--f-head);font-weight:700;flex:none}
+.nav a{color:var(--muted);text-decoration:none;font-size:.92rem;flex:none}
+.nav a:hover{color:var(--accent)}
+section{padding-block:56px 8px;scroll-margin-top:56px}
+.eyebrow{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.lede{font-size:1.1rem;color:var(--muted)}
+.hero{padding-block:40px 8px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:32px;align-items:center;margin-top:28px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.stack{display:flex;flex-direction:column;gap:14px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);font-weight:500}
+textarea,input[type=text]{width:100%;font-family:var(--f-mono);font-size:.92rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;resize:vertical}
+textarea:focus,input:focus,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg label{padding:7px 14px;cursor:pointer;font-size:.9rem;background:var(--bg);color:var(--muted)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{color:var(--accent-ink)}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.btn{font:inherit;font-size:.9rem;font-weight:500;background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.alpha{font-family:var(--f-mono);font-size:.82rem;line-height:1.5;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;white-space:pre}
+.alpha b{color:var(--accent);font-weight:500}
+.wheel{width:100%;height:auto;display:block}
+.wheel text{font-family:var(--f-mono);font-size:14px;text-anchor:middle;dominant-baseline:central;fill:var(--fg)}
+.wheel .in text{font-size:13px;fill:var(--accent)}
+.wheel .hl{font-weight:700;fill:var(--warn)!important}
+.wheel .ring{fill:none;stroke:var(--line);stroke-width:1}
+.wheel .core{fill:var(--surface2);stroke:var(--line)}
+.wheel .mid{font-family:var(--f-head);font-size:26px;font-weight:700;fill:var(--fg)}
+.wheel .sub{font-size:11px;fill:var(--muted)}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.formula{font-family:var(--f-mono);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;padding:12px 16px;margin:14px 0;overflow-x:auto;white-space:nowrap}
+pre{font-family:var(--f-mono);font-size:.84rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;margin:14px 0}
+.map{display:flex;flex-wrap:wrap;gap:6px;font-family:var(--f-mono);margin:14px 0}
+.map div{display:flex;flex-direction:column;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:48px}
+.map small{color:var(--muted);font-size:.7rem}
+.map b{color:var(--accent);font-weight:500}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.item h3{margin-bottom:6px}
+.item p{margin:0;font-size:.95rem;color:var(--muted)}
+.tag{display:inline-block;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--line);border-radius:4px;padding:1px 7px;margin-bottom:8px;color:var(--warn)}
+.steps{list-style:none;counter-reset:s;padding:0;margin:16px 0;display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--f-head);font-weight:700;display:flex;align-items:center;justify-content:center}
+.tbl{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-head);font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.sub-h{margin:36px 0 10px}
+.tool{margin-top:16px}
+.bf{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.bf .r{display:grid;grid-template-columns:48px minmax(0,1fr) 92px;gap:12px;padding:8px 14px;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-size:.84rem;align-items:baseline}
+.bf .r:last-child{border-bottom:0}
+.bf .r span:nth-child(2){overflow-wrap:anywhere}
+.bf .r span:last-child{text-align:right;color:var(--muted)}
+.bf .r.best{background:var(--surface2);box-shadow:inset 4px 0 0 var(--accent)}
+.bf .r.best span:last-child{color:var(--accent);font-weight:500}
+.chart{display:grid;grid-template-columns:repeat(26,minmax(0,1fr));gap:2px;margin-top:12px}
+.chart .plot{position:relative;height:140px;border-bottom:1px solid var(--line)}
+.chart .bar{position:absolute;left:12%;right:12%;bottom:0;background:var(--accent);border-radius:2px 2px 0 0}
+.chart .mk{position:absolute;left:0;right:0;height:3px;background:var(--warn);margin-bottom:-1px}
+.chart span{display:block;text-align:center;font-family:var(--f-mono);font-size:.66rem;color:var(--muted);margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:.82rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+.legend .a{width:12px;height:12px;background:var(--accent);border-radius:2px}
+.legend .b{width:14px;height:3px;background:var(--warn)}
+.readout{font-family:var(--f-mono);font-size:.88rem;background:var(--surface2);border-radius:6px;padding:12px 14px;margin-top:12px;overflow-wrap:anywhere}
+.stat{display:flex;gap:24px;flex-wrap:wrap;margin:10px 0 4px;font-family:var(--f-mono);font-size:.88rem}
+.stat b{font-family:var(--f-head);font-size:1.4rem;display:block;color:var(--accent)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{margin:10px 0 0;color:var(--muted)}
+.life{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:16px}
+.warnbox{border:1px solid var(--warn);border-radius:8px;padding:14px 18px;margin-top:20px;background:var(--surface)}
+.warnbox p{margin:0}
+footer{padding-block:48px 56px;color:var(--muted);font-size:.88rem}
+@media (max-width:760px){
+  .hero-grid,.cols2,.cols3,.life{grid-template-columns:minmax(0,1fr)}
+  .bf .r{grid-template-columns:36px minmax(0,1fr) 70px;gap:8px;padding:8px 10px}
+  section{padding-block-start:44px}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <span class="brand">Caesar cipher lab</span>
+    <a href="#how">The basics</a>
+    <a href="#limits">Why it is weak</a>
+    <a href="#attacks">How it is broken</a>
+    <a href="#defences">How to stay safe</a>
+    <a href="#practice">Where it is used</a>
+    <a href="#test">Quiz</a>
+  </div>
+</header>
+
+<main>
+<div class="wrap hero">
+  <div class="eyebrow">Secret codes for beginners</div>
+  <h1>The Caesar cipher, made simple</h1>
+  <p class="lede" style="margin-top:12px">A Caesar cipher is a secret code. You move every letter of your message forward by the same number of steps. That is all it is. Try it below, then read on to see how it works, why it is easy to break, and how real codes fix that.</p>
+
+  <div class="hero-grid">
+    <svg class="wheel" id="wheel" viewBox="0 0 360 360" role="img" aria-label="Cipher wheel. The outer ring has the normal alphabet. The inner ring has the shifted alphabet."></svg>
+
+    <div class="panel stack">
+      <label class="f" for="msg">Your message
+        <textarea id="msg" rows="2" spellcheck="false">Veni, vidi, vici</textarea>
+      </label>
+      <div>
+        <label class="f" for="k">Key (how many steps to move) <span class="mono" id="kv" style="color:var(--fg)">3</span></label>
+        <input type="range" id="k" min="0" max="25" value="3" aria-describedby="kv">
+      </div>
+      <div class="row">
+        <div class="seg" role="radiogroup" aria-label="Direction">
+          <label><input type="radio" name="mode" value="enc" checked><span>Lock (encrypt)</span></label>
+          <label><input type="radio" name="mode" value="dec"><span>Unlock (decrypt)</span></label>
+        </div>
+      </div>
+      <label class="f" for="out">Result
+        <textarea id="out" rows="2" readonly></textarea>
+      </label>
+      <div class="row"><button class="btn" id="copy" type="button">Copy result</button><span id="copied" class="mono" style="color:var(--muted)" aria-live="polite"></span></div>
+      <div class="alpha" id="alphaLines" aria-label="Normal alphabet and shifted alphabet"></div>
+      <p style="margin:0;font-size:.85rem;color:var(--muted)">How to read the wheel: the outer ring is your real letter. The letter right below it on the inner ring is what it turns into.</p>
+    </div>
+  </div>
+</div>
+
+<section id="how"><div class="wrap">
+  <div class="eyebrow">The basics</div>
+  <h2>How it works</h2>
+  <p class="lede" style="margin-top:10px">Think of the alphabet as a line of 26 boxes. To lock a message, slide every letter a few boxes to the right. The number of boxes you slide is called the <b>key</b>.</p>
+
+  <h3 class="sub-h">Locking a message (encrypting) step by step</h3>
+  <ol class="steps">
+    <li><span>Pick a secret number from 1 to 25. This is your key. Say, 3.</span></li>
+    <li><span>Look at the first letter of your message.</span></li>
+    <li><span>Move that letter forward in the alphabet by the key. With key 3, A becomes D, B becomes E, and so on.</span></li>
+    <li><span>If you run past Z, go back to A and keep counting. With key 3, X becomes A, Y becomes B, Z becomes C.</span></li>
+    <li><span>Do the same for every letter. Leave spaces, numbers and punctuation as they are.</span></li>
+  </ol>
+
+  <h3 class="sub-h">Unlocking a message (decrypting)</h3>
+  <p>Do the opposite. Move every letter <b>backward</b> by the same key. The person you send the message to must know the key, otherwise they cannot read it.</p>
+
+  <h3 class="sub-h">Example with key 3</h3>
+  <p>H moves 3 steps to K. E moves 3 steps to H. L moves 3 steps to O. So <code>HELLO</code> becomes <code>KHOOR</code>.</p>
+  <div class="map" aria-label="HELLO becomes KHOOR with key 3">
+    <div><small>real</small><span>H</span><b>K</b><small>secret</small></div>
+    <div><small>real</small><span>E</span><b>H</b><small>secret</small></div>
+    <div><small>real</small><span>L</span><b>O</b><small>secret</small></div>
+    <div><small>real</small><span>L</span><b>O</b><small>secret</small></div>
+    <div><small>real</small><span>O</span><b>R</b><small>secret</small></div>
+  </div>
+
+  <h3 class="sub-h">The same thing with numbers</h3>
+  <p>Computers like numbers, so give each letter a place number: A is 0, B is 1, C is 2, and so on until Z is 25. Then:</p>
+  <div class="formula">Lock: new place = old place + key<br>Unlock: new place = old place − key</div>
+  <p>One extra rule: if the answer goes past 25, subtract 26 (or add 26 if it goes below 0). That is the "go back to A" rule from the steps above. Mathematicians call this "mod 26", but it only means "wrap around like a clock". Example: H is 7. 7 + 3 = 10. Place 10 is K.</p>
+
+  <div class="cols3" style="margin-top:20px">
+    <div class="item"><h3>How many keys?</h3><p>Only 25 keys do anything. Key 0 changes nothing. Key 26 is a full circle and brings you back to the start.</p></div>
+    <div class="item"><h3>Same key both ways</h3><p>The key that locks the message also unlocks it. You just move the opposite way. So the sender and the receiver must both know the key.</p></div>
+    <div class="item"><h3>Why "Caesar"?</h3><p>The Roman writer Suetonius says Julius Caesar used key 3 for his private letters. That is where the name comes from.</p></div>
+  </div>
+
+  <h3 class="sub-h">The same steps as a small program (Python)</h3>
+<pre><code>def caesar(text, key):
+    result = ""
+    for letter in text:                    # go through every character
+        if letter.isascii() and letter.isalpha():
+            start = ord('A') if letter.isupper() else ord('a')
+            place = ord(letter) - start    # A=0, B=1, ... Z=25
+            place = (place + key) % 26     # move forward and wrap around
+            result += chr(place + start)   # turn the number back into a letter
+        else:
+            result += letter               # keep spaces and punctuation
+    return result
+
+caesar("HELLO", 3)     # gives 'KHOOR'  (lock)
+caesar("KHOOR", -3)    # gives 'HELLO'  (unlock = negative key)</code></pre>
+</div></section>
+
+<section id="limits"><div class="wrap">
+  <div class="eyebrow">The problems</div>
+  <h2>Why the Caesar cipher is weak</h2>
+  <p class="lede" style="margin-top:10px">It is fun to learn, but it cannot keep anything really secret. Here is why, in plain words.</p>
+  <div class="cols3" style="margin-top:20px">
+    <div class="item"><span class="tag">Too few keys</span><h3>Only 25 to try</h3><p>Someone can simply try all 25 keys. By hand it takes a few minutes. A computer does it instantly.</p></div>
+    <div class="item"><span class="tag">Letter counts</span><h3>Letters keep their habits</h3><p>In English some letters are used a lot (E is the most common). In the secret message the same letter is just wearing a different costume, so the pattern is still there.</p></div>
+    <div class="item"><span class="tag">Shape of the text</span><h3>The message still looks like a message</h3><p>Spaces, word lengths, commas and capital letters stay as they were. One-letter words like "a" and "I" are easy to spot.</p></div>
+    <div class="item"><span class="tag">No mixing</span><h3>Same letter, same answer</h3><p>A real code scrambles things so that changing one letter changes many. Here, one letter changes only itself, and every E turns into the same letter every time.</p></div>
+    <div class="item"><span class="tag">Hidden method</span><h3>Safe only if nobody guesses it</h3><p>A good code stays safe even if everyone knows how it works, as long as the key stays secret. Here, once someone knows it is a Caesar cipher, it is broken.</p></div>
+    <div class="item"><span class="tag">Tampering</span><h3>Easy to change secretly</h3><p>If someone changes one letter in the secret message, the real message changes in a predictable way. The receiver has no way to notice that it was changed.</p></div>
+  </div>
+  <p style="margin-top:18px">One more small thing: it only works on the 26 letters A to Z. Numbers, symbols and other languages are left unlocked.</p>
+</div></section>
+
+<section id="attacks"><div class="wrap">
+  <div class="eyebrow">Breaking the code</div>
+  <h2>How people break it</h2>
+  <p class="lede" style="margin-top:10px">An "attack" just means trying to read a secret message without being told the key. There are three easy ways. Each one has a tool you can try below.</p>
+
+  <h3 class="sub-h">1. Try every key (brute force)</h3>
+  <p>This is the simplest idea. There are only 25 keys, so just try them all.</p>
+  <ol class="steps">
+    <li><span>Take the secret message.</span></li>
+    <li><span>Move all letters back by 1, and read the result. Then back by 2, then 3, and so on up to 25.</span></li>
+    <li><span>Only one of the 25 results will make sense. That one is the real message, and its number is the key.</span></li>
+  </ol>
+  <p>The table below does this for you. The last column is a "looks like English" score: a lower number means it looks more like normal English. The tool marks the lowest one, but your own eyes work just as well.</p>
+  <div class="panel tool">
+    <label class="f" for="bfIn">Secret message (you can change it)
+      <textarea id="bfIn" rows="2" spellcheck="false"></textarea>
+    </label>
+    <div id="bfNote" class="mono" style="color:var(--muted);font-size:.82rem;margin:10px 0"></div>
+    <div class="bf" id="bfOut"></div>
+  </div>
+  <p style="margin-top:14px"><b>Why it works:</b> 25 tries is nothing. Very short messages can fool the score, so for them just read the lines yourself.</p>
+
+  <h3 class="sub-h">2. Count the letters (frequency analysis)</h3>
+  <p>This trick was written down about 1,200 years ago by a scholar called al-Kindi. The idea is simple.</p>
+  <ol class="steps">
+    <li><span>In normal English, the letter <b>E</b> is used the most. After it come T, A, O, I and N.</span></li>
+    <li><span>Count how many times each letter appears in the secret message.</span></li>
+    <li><span>The most common letter in the secret message is probably the secret form of E.</span></li>
+    <li><span>Count how many steps it is from E to that letter. That number is the key.</span></li>
+  </ol>
+  <p>Use the slider below. The green bars are the letters of your secret message. The orange lines show how common each letter should be in English with the key you picked. When the bars and the lines match up, you found the key. Or press the button and let the tool find it.</p>
+  <div class="panel tool">
+    <label class="f" for="fqIn">Secret message
+      <textarea id="fqIn" rows="4" spellcheck="false"></textarea>
+    </label>
+    <div style="margin-top:14px">
+      <label class="f" for="fqS">Try a key <span class="mono" id="fqSv" style="color:var(--fg)">0</span></label>
+      <input type="range" id="fqS" min="0" max="25" value="0">
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="fqAuto" type="button">Find the key for me</button><button class="btn ghost" id="fqE" type="button">Guess: top letter is E</button></div>
+    <div class="chart" id="fqChart" role="img" aria-label="Bar chart of how often each letter appears in the secret message, with orange lines for normal English"></div>
+    <div class="legend"><span><i class="a"></i>How often a letter appears in your secret message</span><span><i class="b"></i>How often it should appear in English with the key you picked</span></div>
+    <div class="readout" id="fqRead"></div>
+  </div>
+
+  <h3 class="sub-h">3. Use a piece you already know (known-plaintext attack)</h3>
+  <p>Sometimes you know a small part of the real message. For example, maybe every message from this person starts with "Good morning". Then the key is easy to find.</p>
+  <ol class="steps">
+    <li><span>Write the known words and their secret form side by side.</span></li>
+    <li><span>Look at the first letter pair, for example G and P. Count the steps from G to P. That is 9, so the key is probably 9.</span></li>
+    <li><span>Check the other letter pairs. They should all give the same number.</span></li>
+    <li><span>If they do, you have the key. Use it to read the rest of the messages.</span></li>
+  </ol>
+  <div class="panel tool stack">
+    <div class="cols2">
+      <label class="f" for="kpP">Words you already know<input type="text" id="kpP" spellcheck="false"></label>
+      <label class="f" for="kpC">Their secret form<input type="text" id="kpC" spellcheck="false"></label>
+    </div>
+    <label class="f" for="kpM">Another secret message from the same person
+      <textarea id="kpM" rows="2" spellcheck="false"></textarea>
+    </label>
+    <div class="readout" id="kpRead"></div>
+  </div>
+  <p style="margin-top:14px">It is even easier if you can make the sender lock a message of your choice. Ask them to lock the single letter A. The letter that comes back is the key (A + key).</p>
+</div></section>
+
+<section id="defences"><div class="wrap">
+  <div class="eyebrow">Staying safe</div>
+  <h2>How to protect against these attacks</h2>
+  <p class="lede" style="margin-top:10px">You cannot make a Caesar cipher strong. Instead, people invented better codes. Each fix below answers one of the problems above.</p>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Problem</th><th>The fix</th></tr></thead>
+    <tbody>
+      <tr><td>Only 25 keys, so trying them all is easy</td><td>Use a code with a gigantic number of keys. AES, the code used on the internet today, has so many keys that trying them all would take longer than anyone could ever wait. The key must also be random, not something easy to guess.</td></tr>
+      <tr><td>Letter counting works</td><td>Use a code that does not change the same letter the same way every time. The Vigenère cipher uses a keyword so each letter moves by a different amount. Modern codes scramble data so much that there are no letter patterns left.</td></tr>
+      <tr><td>A known piece reveals the key</td><td>Modern codes are built so that even if you know a lot of real messages and their secret forms, you still cannot work out the key. They also add a fresh random number for every message.</td></tr>
+      <tr><td>Secret changes go unnoticed</td><td>Use "authenticated encryption" (for example AES-GCM). It adds a seal, and if anyone changes the message, the receiver can tell and rejects it.</td></tr>
+      <tr><td>Safe only while the method is hidden</td><td>Use famous, well-tested codes from trusted libraries. Never invent your own code for real secrets.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="sub-h">See it yourself: Caesar versus Vigenère</h3>
+  <p>The Vigenère cipher is like a Caesar cipher that changes its key all the time. You pick a keyword, such as LEMON. The first letter of your message moves by L (11 steps), the second by E (4 steps), the third by M, and so on. When the keyword ends, it starts again.</p>
+  <p>Below, the same text is locked both ways. See how the bars look. Caesar still has tall spikes (easy to break). Vigenère is flatter (harder to break). The number under each chart is a "spikiness score". English text is about 0.066. Totally random letters are about 0.038. Caesar keeps the English score, so it is easy to spot. Vigenère moves closer to random.</p>
+  <div class="panel tool">
+    <label class="f" for="vgKey">Vigenère keyword (letters only)
+      <input type="text" id="vgKey" value="LEMON" spellcheck="false" maxlength="24">
+    </label>
+    <div class="cols2" style="margin-top:16px">
+      <div>
+        <h3>Caesar, key 7</h3>
+        <div class="stat"><span><b id="iocC">0</b>spikiness score</span></div>
+        <div class="chart" id="chC"></div>
+      </div>
+      <div>
+        <h3>Vigenère</h3>
+        <div class="stat"><span><b id="iocV">0</b>spikiness score</span></div>
+        <div class="chart" id="chV"></div>
+      </div>
+    </div>
+    <p style="margin:14px 0 0;color:var(--muted);font-size:.92rem">Try a keyword with just one letter. Then Vigenère is the same as Caesar and the spikes come back. A longer keyword flattens the bars more. But Vigenère is still not safe: with enough text, people can work out the keyword length and then break each part like a Caesar cipher.</p>
+  </div>
+
+  <h3 class="sub-h">From weak to strong</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Code</th><th>Number of keys</th><th>How safe is it?</th></tr></thead>
+    <tbody>
+      <tr><td>Caesar</td><td>25</td><td>Broken by hand in minutes.</td></tr>
+      <tr><td>Any letter swapped for any other letter</td><td>About 400 trillion trillion</td><td>Too many keys to try, but letter counting still breaks it.</td></tr>
+      <tr><td>Vigenère</td><td>Grows with keyword length</td><td>Better, but can be broken once the keyword length is found.</td></tr>
+      <tr><td>One-time pad</td><td>A new random key as long as the message</td><td>Cannot be broken, but only if the key is truly random, never used twice and kept secret. Hard to do in real life.</td></tr>
+      <tr><td>AES (with GCM)</td><td>More than the atoms you could count</td><td>Used everywhere today, and also checks that nobody changed the message.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="practice"><div class="wrap">
+  <div class="eyebrow">Real life</div>
+  <h2>Where it is actually used</h2>
+  <p class="lede" style="margin-top:10px">Nobody uses it to protect real secrets anymore. It is still used when you just want text to be hard to read at a glance, or when you want to teach.</p>
+  <div class="life">
+    <div class="item"><span class="tag">Hiding text</span><h3>Spoilers and answers</h3><p>People sometimes use a simple Caesar shift to hide movie spoilers, quiz answers and punchlines. You only read it if you choose to. Anyone can undo it, and nobody pretends it is secret.</p></div>
+    <div class="item"><span class="tag">Software</span><h3>Light hiding inside programs</h3><p>Some programs hide words inside themselves with simple letter shifts, so that a quick text search misses them. This stops a quick look, not an expert.</p></div>
+    <div class="item"><span class="tag">Learning</span><h3>First lesson in codes</h3><p>Almost every course on secret codes starts with it. You can solve it on paper, and it teaches the ideas of keys and code-breaking.</p></div>
+    <div class="item"><span class="tag">Games</span><h3>Puzzles and contests</h3><p>Escape rooms, treasure hunts, decoder rings and beginner hacking contests (called CTFs) use shift ciphers. Solving them is the fun part.</p></div>
+    <div class="item"><span class="tag">Stronger codes</span><h3>Part of Vigenère</h3><p>The Vigenère cipher is just many Caesar shifts in a row. If you understand one, you understand the other.</p></div>
+    <div class="item"><span class="tag">History</span><h3>Ancient Rome</h3><p>Long ago, many people could not read at all, and few expected a hidden code. Even a simple shift gave Caesar some privacy for his letters. Those days are gone.</p></div>
+  </div>
+  <div class="warnbox"><p><b>Remember:</b> if someone would gain from reading your message, never use a Caesar cipher. Use proper encryption such as AES. For passwords, do not encrypt them at all. Store a one-way scrambled form of them instead (called a hash, made with tools like bcrypt or Argon2).</p></div>
+</div></section>
+
+<section id="test"><div class="wrap">
+  <div class="eyebrow">Check yourself</div>
+  <h2>Quiz</h2>
+  <p class="lede" style="margin-top:10px">Think of the answer first, then open the card to check.</p>
+  <div style="margin-top:20px">
+    <details><summary>How many keys really change a message?</summary><p>25. Key 0 changes nothing, and key 26 goes all the way round to the start, so only keys 1 to 25 count.</p></details>
+    <details><summary>Why does counting letters break a Caesar cipher?</summary><p>Every letter is always changed in the same way, so the pattern of common and rare letters stays the same, just moved along. Find the most common letter, guess it is E, and you get the key.</p></details>
+    <details><summary>The known word HELLO locks to KHOOR. What is the key?</summary><p>3. H to K is 3 steps forward, and every other letter pair also moves 3 steps.</p></details>
+    <details><summary>What happens if you lock a message with key 26?</summary><p>Nothing changes. 26 steps is a full circle around the alphabet, so every letter ends up where it started. This is why only keys 1 to 25 count.</p></details>
+    <details><summary>What makes Vigenère stronger than Caesar? Is it fully safe?</summary><p>It uses a keyword, so each letter moves by a different amount and the letter pattern gets flat. It is still not fully safe, because with enough text the keyword length can be found. For real safety, use a modern code like AES.</p></details>
+    <details><summary>Is a Caesar cipher safe if the attacker does not know what method you used?</summary><p>No. A good code must stay safe even if everyone knows the method. Also, letter counting works without knowing the method, and with only 25 keys the code falls quickly.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">Made for a cryptography study project. Everything on this page runs in your browser, and nothing you type is sent anywhere.</div></footer>
+
+<script>
+(function(){
+  var A26='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  var EN=[8.167,1.492,2.782,4.253,12.702,2.228,2.015,6.094,6.966,0.153,0.772,4.025,2.406,6.749,7.507,1.929,0.095,5.987,6.327,9.056,2.758,0.978,2.360,0.150,1.974,0.074];
+  var SAMPLE_P='Frequency analysis works because every language leaves a fingerprint. In English the letter E appears more often than any other, followed by T, A, O and I. A Caesar cipher moves every letter by the same amount, so the fingerprint survives intact and only slides along the alphabet. Once you know how far it slid, the whole message falls open.';
+  function $(id){return document.getElementById(id);}
+  function mod(n){return ((n%26)+26)%26;}
+  function caesar(t,k){
+    return t.replace(/[A-Za-z]/g,function(c){
+      var code=c.charCodeAt(0),b=code<97?65:97;
+      return String.fromCharCode(mod(code-b+k)+b);
+    });
+  }
+  function counts(t){
+    var c=[],n=0,i;
+    for(i=0;i<26;i++)c.push(0);
+    var up=t.toUpperCase();
+    for(i=0;i<up.length;i++){
+      var ch=up.charAt(i);
+      if(ch>='A'&&ch<='Z'){c[ch.charCodeAt(0)-65]++;n++;}
+    }
+    return {c:c,n:n};
+  }
+  function chi(cc,n,k){
+    var s=0;
+    for(var i=0;i<26;i++){
+      var obs=cc[mod(i+k)],exp=EN[i]/100*n;
+      s+=(obs-exp)*(obs-exp)/exp;
+    }
+    return s;
+  }
+  function bestShift(t){
+    var o=counts(t),best=0,bs=Infinity;
+    for(var k=0;k<26;k++){var s=chi(o.c,o.n,k);if(s<bs){bs=s;best=k;}}
+    return best;
+  }
+  function pct(t){
+    var o=counts(t);
+    return o.c.map(function(x){return o.n?x/o.n*100:0;});
+  }
+  function ioc(t){
+    var o=counts(t);
+    if(o.n<2)return 0;
+    var s=0;
+    o.c.forEach(function(x){s+=x*(x-1);});
+    return s/(o.n*(o.n-1));
+  }
+  function vig(t,key){
+    key=key.toUpperCase().replace(/[^A-Z]/g,'');
+    if(!key)return t;
+    var j=0;
+    return t.replace(/[A-Za-z]/g,function(c){
+      var code=c.charCodeAt(0),b=code<97?65:97,sh=key.charCodeAt(j%key.length)-65;
+      j++;
+      return String.fromCharCode(mod(code-b+sh)+b);
+    });
+  }
+  function chart(el,freq,marks){
+    var max=14,i;
+    for(i=0;i<26;i++){if(freq[i]>max)max=freq[i];if(marks&&marks[i]>max)max=marks[i];}
+    el.innerHTML='';
+    for(i=0;i<26;i++){
+      var c=document.createElement('div'),p=document.createElement('div'),b=document.createElement('div'),l=document.createElement('span');
+      p.className='plot';b.className='bar';b.style.height=(freq[i]/max*100)+'%';
+      p.appendChild(b);
+      if(marks){var m=document.createElement('i');m.className='mk';m.style.bottom=(marks[i]/max*100)+'%';p.appendChild(m);}
+      l.textContent=A26.charAt(i);
+      c.appendChild(p);c.appendChild(l);el.appendChild(c);
+    }
+  }
+
+  /* ---------- hero: wheel + tool ---------- */
+  var NS='http://www.w3.org/2000/svg';
+  function svgEl(name,attrs,text){
+    var e=document.createElementNS(NS,name);
+    for(var a in attrs)e.setAttribute(a,attrs[a]);
+    if(text!==undefined)e.textContent=text;
+    return e;
+  }
+  function drawWheel(k){
+    var w=$('wheel'),step=360/26,i;
+    w.innerHTML='';
+    w.appendChild(svgEl('circle',{cx:180,cy:180,r:172,'class':'ring'}));
+    w.appendChild(svgEl('circle',{cx:180,cy:180,r:137,'class':'ring'}));
+    w.appendChild(svgEl('circle',{cx:180,cy:180,r:99,'class':'ring'}));
+    for(i=0;i<26;i++){
+      var t=svgEl('text',{x:180,y:180-154,transform:'rotate('+(i*step)+' 180 180)'},A26.charAt(i));
+      if(i===0)t.setAttribute('class','hl');
+      w.appendChild(t);
+    }
+    var g=svgEl('g',{'class':'in',transform:'rotate('+(-k*step)+' 180 180)'});
+    for(i=0;i<26;i++){
+      var u=svgEl('text',{x:180,y:180-118,transform:'rotate('+(i*step)+' 180 180)'},A26.charAt(i));
+      if(i===k)u.setAttribute('class','hl');
+      g.appendChild(u);
+    }
+    w.appendChild(g);
+    w.appendChild(svgEl('circle',{cx:180,cy:180,r:84,'class':'core'}));
+    w.appendChild(svgEl('text',{x:180,y:172,'class':'mid'},'key '+k));
+    w.appendChild(svgEl('text',{x:180,y:198,'class':'sub'},'A becomes '+A26.charAt(k)));
+    w.appendChild(svgEl('path',{d:'M180 4 L174 -4 L186 -4 Z',fill:'var(--warn)',transform:'translate(0 8)'}));
+  }
+  function heroUpdate(){
+    var k=parseInt($('k').value,10),dec=document.querySelector('input[name=mode]:checked').value==='dec';
+    $('kv').textContent=k;
+    $('out').value=caesar($('msg').value,dec?-k:k);
+    drawWheel(k);
+    var plain=A26,cipher=A26.slice(k)+A26.slice(0,k);
+    $('alphaLines').innerHTML='Real   '+plain+'\nSecret '+cipher.charAt(0).replace(/(.)/,'<b>$1</b>')+cipher.slice(1);
+  }
+  $('msg').addEventListener('input',heroUpdate);
+  $('k').addEventListener('input',heroUpdate);
+  Array.prototype.forEach.call(document.getElementsByName('mode'),function(r){r.addEventListener('change',heroUpdate);});
+  $('copy').addEventListener('click',function(){
+    var out=$('out');
+    function fallback(){out.focus();out.select();$('copied').textContent='Selected, now press copy';}
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(out.value).then(function(){$('copied').textContent='Copied';},fallback);
+      }else{fallback();}
+    }catch(e){fallback();}
+  });
+
+  /* ---------- brute force ---------- */
+  function bfUpdate(){
+    var ct=$('bfIn').value,o=counts(ct),box=$('bfOut'),rows=[],k,best=-1,bs=Infinity;
+    box.innerHTML='';
+    $('bfNote').textContent=o.n<15?'Only '+o.n+' letters. That is too short for the score to be reliable, so read the lines yourself.':o.n+' letters checked. Lowest score = looks most like English.';
+    for(k=1;k<=25;k++){
+      var s=o.n?chi(o.c,o.n,k):0;
+      rows.push({k:k,t:caesar(ct,-k),s:s});
+      if(o.n&&s<bs){bs=s;best=k;}
+    }
+    rows.forEach(function(r){
+      var d=document.createElement('div');d.className='r'+(r.k===best?' best':'');
+      var a=document.createElement('span'),b=document.createElement('span'),c=document.createElement('span');
+      a.textContent='key '+r.k;b.textContent=r.t;c.textContent=r.k===best?'looks best':(o.n?'score '+r.s.toFixed(0):'');
+      d.appendChild(a);d.appendChild(b);d.appendChild(c);box.appendChild(d);
+    });
+  }
+  $('bfIn').value=caesar('Meet me at the old bridge before sunrise and bring the documents.',11);
+  $('bfIn').addEventListener('input',bfUpdate);
+
+  /* ---------- frequency analysis ---------- */
+  function fqUpdate(){
+    var ct=$('fqIn').value,s=parseInt($('fqS').value,10),f=pct(ct),o=counts(ct);
+    $('fqSv').textContent=s;
+    var marks=[];
+    for(var j=0;j<26;j++)marks.push(EN[mod(j-s)]);
+    chart($('fqChart'),f,marks);
+    var top=0;for(var i=1;i<26;i++)if(o.c[i]>o.c[top])top=i;
+    var r='';
+    if(o.n){
+      r+='Most common letter in the secret message: '+A26.charAt(top)+' ('+f[top].toFixed(1)+'% of the letters).\nIf '+A26.charAt(top)+' is really E, then the key is '+mod(top-4)+' (E to '+A26.charAt(top)+' is '+mod(top-4)+' steps).\n\n';
+      r+='With key '+s+' (match score '+chi(o.c,o.n,s).toFixed(1)+', lower is better) the message reads:\n';
+      var pv=caesar(ct,-s);
+      r+=pv.length>220?pv.slice(0,220)+'…':pv;
+    }else r='Type a secret message above.';
+    $('fqRead').textContent=r;
+    $('fqRead').style.whiteSpace='pre-wrap';
+  }
+  var cipherSample=caesar(SAMPLE_P,7);
+  $('fqIn').value=cipherSample;
+  $('fqIn').addEventListener('input',fqUpdate);
+  $('fqS').addEventListener('input',fqUpdate);
+  $('fqAuto').addEventListener('click',function(){$('fqS').value=bestShift($('fqIn').value);fqUpdate();});
+  $('fqE').addEventListener('click',function(){
+    var o=counts($('fqIn').value),top=0;
+    for(var i=1;i<26;i++)if(o.c[i]>o.c[top])top=i;
+    $('fqS').value=mod(top-4);fqUpdate();
+  });
+
+  /* ---------- known plaintext ---------- */
+  function kpUpdate(){
+    var p=$('kpP').value.replace(/[^A-Za-z]/g,'').toUpperCase(),c=$('kpC').value.replace(/[^A-Za-z]/g,'').toUpperCase();
+    var n=Math.min(p.length,c.length),r=$('kpRead');
+    r.style.whiteSpace='pre-wrap';
+    if(!n){r.textContent='Type the words you know and their secret form. Only letters are compared.';return;}
+    var d=[],i,same=0;
+    for(i=0;i<n;i++)d.push(mod(c.charCodeAt(i)-p.charCodeAt(i)));
+    var key=d[0];
+    for(i=0;i<n;i++)if(d[i]===key)same++;
+    var txt='Step 1: '+p.charAt(0)+' to '+c.charAt(0)+' is '+key+' steps, so the key may be '+key+'.\n';
+    if(p.length!==c.length)txt+='The two texts have different lengths, so only the first '+n+' letters are compared.\n';
+    if(same===n){
+      txt+='Step 2: all '+n+' letter pairs give the same number. The key is '+key+'.\n\nStep 3: the other message reads:\n'+caesar($('kpM').value,-key);
+      r.textContent=txt;
+    }else{
+      r.textContent=txt+'Step 2: only '+same+' of '+n+' letter pairs agree. So this is not a single Caesar key, or the two texts do not line up.';
+    }
+  }
+  $('kpP').value='Good morning';
+  $('kpC').value=caesar('Good morning',9);
+  $('kpM').value=caesar('The meeting has moved to the library at six.',9);
+  ['kpP','kpC','kpM'].forEach(function(id){$(id).addEventListener('input',kpUpdate);});
+
+  /* ---------- Caesar vs Vigenere ---------- */
+  function vgUpdate(){
+    var cc=caesar(SAMPLE_P,7),vv=vig(SAMPLE_P,$('vgKey').value);
+    chart($('chC'),pct(cc));chart($('chV'),pct(vv));
+    $('iocC').textContent=ioc(cc).toFixed(3);
+    $('iocV').textContent=ioc(vv).toFixed(3);
+  }
+  $('vgKey').addEventListener('input',vgUpdate);
+
+  heroUpdate();bfUpdate();
+  $('fqS').value=0;fqUpdate();kpUpdate();vgUpdate();
+})();
+</script>
+</body>
+</html>
